@@ -7,7 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 /**
- * Репозиторий для работы с данными отчёта за период
+ * Репозиторий для работы с данными отчёта за период.
  *
  * @author Ирина Мизгир
  * @date 18.10.2026 13:15

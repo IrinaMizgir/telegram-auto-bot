@@ -2,7 +2,8 @@ package org.mizgir.telegram.auto.bot.model;
 
 import java.util.Collections;
 import java.util.Set;
-import org.mizgir.telegram.auto.bot.model.KeyboardData.KeyboardType;
+import org.jspecify.annotations.Nullable;
+import org.mizgir.telegram.auto.bot.model.MessageKeyboardData.MessageKeyboardType;
 
 /**
  * Введенная информация.
@@ -10,12 +11,23 @@ import org.mizgir.telegram.auto.bot.model.KeyboardData.KeyboardType;
  * @param result Результат.
  * @param message Сообщение.
  * @param types Типы кнопок.
+ * @param keyboardData Данные клавиатуры.
  * @author Ирина Мизгир
  * @date 12.10.2026 21:59
  */
-public record EnterResult(boolean result, String message, Set<KeyboardType> types) {
+public record EnterResult(
+    boolean result,
+    String message,
+    Set<MessageKeyboardType> types,
+    @Nullable KeyboardData keyboardData
+) {
 
   public EnterResult(boolean result, String message) {
-    this(result, message, Collections.emptySet());
+    this(result, message, Collections.emptySet(), null);
   }
+
+  public EnterResult(boolean result, String message, Set<MessageKeyboardType> types) {
+    this(result, message, types, null);
+  }
+
 }

@@ -11,7 +11,7 @@ import org.mizgir.telegram.auto.bot.entity.RefuelEntity;
 import org.mizgir.telegram.auto.bot.entity.RefuelEntity.RefuelStatus;
 import org.mizgir.telegram.auto.bot.entity.UserActionStateEntity.ActionType;
 import org.mizgir.telegram.auto.bot.factory.DataResultFactory;
-import org.mizgir.telegram.auto.bot.model.DataResult;
+import org.mizgir.telegram.auto.bot.model.CreateDataResult;
 import org.mizgir.telegram.auto.bot.model.EnterResult;
 import org.mizgir.telegram.auto.bot.model.RefuelSummary;
 import org.mizgir.telegram.auto.bot.repository.RefuelRepository;
@@ -46,7 +46,7 @@ public class RefuelService {
    * @return true - если начат новый процесс заправки.
    */
   @Transactional
-  public DataResult create(Long telegramUserId) {
+  public CreateDataResult create(Long telegramUserId) {
     Optional<AutoEntity> autoEntity = autoService.findByUserIdAndFinished(telegramUserId);
     if (autoEntity.isEmpty()) {
       return dataResultFactory.createInvalid();
@@ -144,8 +144,12 @@ public class RefuelService {
     return new EnterResult(resultType.success, resultType.message);
   }
 
-  private @NonNull EnterRefuelInformationResultType trySetNewData(String text, RefuelStatus status,
-      AutoEntity autoEntity, RefuelEntity refuelEntity) {
+  private @NonNull EnterRefuelInformationResultType trySetNewData(
+      String text,
+      RefuelStatus status,
+      AutoEntity autoEntity,
+      RefuelEntity refuelEntity
+  ) {
     return switch (status) {
       case ENTER_RUN -> {
         if (NumberOps.isNotDigits(text)) {
@@ -157,7 +161,6 @@ public class RefuelService {
         }
         refuelEntity.setDistance(run - autoEntity.getRun());
         refuelEntity.setRun(run);
-        autoEntity.setRun(run);
         yield EnterRefuelInformationResultType.SUCCESS_ENTER_RUN;
 
       }
@@ -187,21 +190,19 @@ public class RefuelService {
         if (doublePrice <= 0) {
           yield EnterRefuelInformationResultType.INCORRECT_PRICE_NEGATIVE;
         }
-        if (doublePrice > 0) {
+        BigDecimal price = BigDecimalUtils.valueOf(doublePrice);
+        refuelEntity.setPrice(price);
 
-          BigDecimal price = BigDecimalUtils.valueOf(doublePrice);
-          refuelEntity.setPrice(price);
+        BigDecimal costs = refuelEntity.getAmount()
+            .multiply(price)
+            .setScale(2, RoundingMode.HALF_UP);
 
-          BigDecimal costs = refuelEntity.getAmount()
-              .multiply(price)
-              .setScale(2, RoundingMode.HALF_UP);
+        refuelEntity.setCost(costs);
+        autoEntity.setRun(refuelEntity.getRun());
 
-          refuelEntity.setCost(costs);
-
-        }
         yield EnterRefuelInformationResultType.SUCCESS;
       }
-      default -> throw new IllegalStateException("Incorrect auto registration status");
+      default -> throw new IllegalStateException("Incorrect refuel status");
     };
   }
 
@@ -230,6 +231,7 @@ public class RefuelService {
    */
   @RequiredArgsConstructor
   private enum EnterRefuelInformationResultType {
+
     /**
      * Успешно введено количество литров.
      */
@@ -239,6 +241,7 @@ public class RefuelService {
         Введите количество литров, например: 2.5 или 40.
         
         \uD83D\uDC47 Напишите количество литров:"""),
+
     /**
      * Успешно введена стоимость за литр топлива.
      */
@@ -249,6 +252,7 @@ public class RefuelService {
         Например: 2.75.
         
         \uD83D\uDC47 Напишите цену за литр:"""),
+
     /**
      * Успешно.
      */
@@ -312,7 +316,6 @@ public class RefuelService {
         Укажите цену за литр числом в BYN — например: 2.75.
         
         \uD83D\uDC47 Попробуйте ещё раз:""");
-
 
     /**
      * Признак успешности.

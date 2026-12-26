@@ -16,6 +16,8 @@ import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.util.List;
 import lombok.Data;
+import org.hibernate.annotations.JdbcType;
+import org.hibernate.dialect.type.PostgreSQLEnumJdbcType;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -75,6 +77,7 @@ public class InfoReportEntity {
   /**
    * Статус заправки.
    */
+  @JdbcType(PostgreSQLEnumJdbcType.class)
   @Enumerated(EnumType.STRING)
   @Column(name = "STATUS")
   private InfoReportStatus status = InfoReportStatus.ENTER_START_DATE;
@@ -83,6 +86,7 @@ public class InfoReportEntity {
    * Статусы отчёта.
    */
   public enum InfoReportStatus {
+
     /**
      * Ввод даты начала периода.
      */

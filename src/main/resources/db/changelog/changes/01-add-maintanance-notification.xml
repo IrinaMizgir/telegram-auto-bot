@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+  xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+  <changeSet id="3" author="IrinaMizgir">
+    <ext:createPostgresEnumType name="MAINTENANCE_NOTIFICATION_STATUS"
+      values="ENTER_MESSAGE, ENTER_DISTANCE, FINISHED"/>
+  </changeSet>
+
+  <changeSet id="4" author="IrinaMizgir">
+    <createTable tableName="MAINTENANCE_NOTIFICATIONS">
+      <column name="ID" type="INT" autoIncrement="true">
+        <constraints primaryKey="true" nullable="false" primaryKeyName="PK_MAINTENANCE_NOTIFICATION"/>
+      </column>
+      <column name="CREATION_DATE" type="DATE" defaultValueComputed="CURRENT_TIMESTAMP">
+        <constraints nullable="false"/>
+      </column>
+      <column name="LAST_MODIFIED_DATE" type="DATE">
+        <constraints nullable="false"/>
+      </column>
+      <column name="DISTANCE" type="BIGINT">
+        <constraints nullable="true"/>
+      </column>
+      <column name="MESSAGE" type="VARCHAR(255)">
+        <constraints nullable="true"/>
+      </column>
+      <column name="STATUS" type="MAINTENANCE_NOTIFICATION_STATUS">
+        <constraints nullable="false"/>
+      </column>
+      <column name="MAINTENANCE_ID" type="BIGINT">
+        <constraints nullable="false"
+          unique="true"
+          foreignKeyName="FK_MAINTENANCE_NOTIFICATION_MAINTENANCE"
+          referencedTableName="MAINTENANCE"
+          referencedColumnNames="ID"/>
+      </column>
+    </createTable>
+
+  </changeSet>
+
+</databaseChangeLog>

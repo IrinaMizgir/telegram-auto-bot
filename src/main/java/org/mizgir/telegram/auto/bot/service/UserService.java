@@ -20,16 +20,21 @@ public class UserService {
   /**
    * Создание нового пользователя.
    *
-   * @param id       Идентификатор пользователя.
+   * @param id Идентификатор пользователя.
    * @param userName Имя пользователя.
    * @return Новый пользователь.
    */
   public UserEntity upsert(Long id, String userName) {
-    var userEntity = new UserEntity();
-    userEntity.setId(id);
-    userEntity.setUserName(userName);
+    return userRepository.findById(id)
+        .orElseGet(() -> {
+              var userEntity = new UserEntity();
+              userEntity.setId(id);
+              userEntity.setUserName(userName);
 
-    return userRepository.save(userEntity);
+              return userRepository.save(userEntity);
+            }
+        );
+
   }
 
 }

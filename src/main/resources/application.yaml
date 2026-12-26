@@ -1,16 +1,24 @@
 spring:
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.xml
+    default-schema: app
   jpa:
+    properties:
+      hibernate:
+        default_schema: app
     hibernate:
       ddl-auto: validate
   application:
     name: telegram-auto-bot
   datasource:
-    url: jdbc:postgresql://localhost:5432/postgres_db
+    url: ${POSTGRES_URL}
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
-
+    hikari:
+      data-source-properties:
+        ssl: true
+        sslmode: require
+        ApplicationName: ${spring.application.name}
 
 app:
   telegram:

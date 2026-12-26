@@ -18,9 +18,9 @@ import org.mizgir.telegram.auto.bot.entity.InfoReportEntity;
 import org.mizgir.telegram.auto.bot.entity.InfoReportEntity.InfoReportStatus;
 import org.mizgir.telegram.auto.bot.entity.UserActionStateEntity.ActionType;
 import org.mizgir.telegram.auto.bot.factory.DataResultFactory;
-import org.mizgir.telegram.auto.bot.model.DataResult;
+import org.mizgir.telegram.auto.bot.model.CreateDataResult;
 import org.mizgir.telegram.auto.bot.model.EnterResult;
-import org.mizgir.telegram.auto.bot.model.KeyboardData.KeyboardType;
+import org.mizgir.telegram.auto.bot.model.MessageKeyboardData.MessageKeyboardType;
 import org.mizgir.telegram.auto.bot.model.RefuelSummary;
 import org.mizgir.telegram.auto.bot.repository.InfoReportRepository;
 import org.mizgir.telegram.auto.bot.util.LocalDateUtils;
@@ -317,7 +317,7 @@ public class InfoService {
         infoReportEntity.setPeriodEndDate(localDate);
         yield EnterInfoReportInformationResultType.SUCCESS;
       }
-      default -> throw new IllegalStateException("Incorrect info report");
+      default -> throw new IllegalStateException("Incorrect info report status");
     };
   }
 
@@ -362,10 +362,10 @@ public class InfoService {
         true,
         EnterInfoReportInformationResultType.SUCCESS.message + message,
         ImmutableSet.of(
-            KeyboardType.INFO_BY_PERIOD,
-            KeyboardType.INFO_BY_YEAR,
-            KeyboardType.INFO_BY_MONTH,
-            KeyboardType.INFO_BY_DAY
+            MessageKeyboardType.INFO_BY_PERIOD,
+            MessageKeyboardType.INFO_BY_YEAR,
+            MessageKeyboardType.INFO_BY_MONTH,
+            MessageKeyboardType.INFO_BY_DAY
         )
     );
   }
@@ -392,7 +392,7 @@ public class InfoService {
    * @param userId Идентификатор пользователя.
    * @return Данные.
    */
-  public DataResult getDataResult(long userId) {
+  public CreateDataResult getDataResult(long userId) {
     return autoService.findByUserIdAndFinished(userId)
         .map(this::calculateStatistic)
         .orElseGet(dataResultFactory::createInvalid);
@@ -405,7 +405,7 @@ public class InfoService {
    * @param autoEntity Сущность автомобиля.
    * @return Данные.
    */
-  private DataResult calculateStatistic(AutoEntity autoEntity) {
+  private CreateDataResult calculateStatistic(AutoEntity autoEntity) {
     RefuelSummary refuelSummary = refuelService.getRefuelSummaryByAuto(autoEntity);
     BigDecimal refuelSumByAuto = refuelSummary.getCostsOrZero();
     BigDecimal maintenanceSumByAuto = maintenanceService.getSumByAuto(autoEntity);
@@ -433,12 +433,12 @@ public class InfoService {
         + " BYN."
         + "\n\uD83D\uDCC5 Выберите период для просмотра детальной статистики: ";
 
-    return new DataResult(
+    return new CreateDataResult(
         ImmutableSet.of(
-            KeyboardType.INFO_BY_PERIOD,
-            KeyboardType.INFO_BY_YEAR,
-            KeyboardType.INFO_BY_MONTH,
-            KeyboardType.INFO_BY_DAY
+            MessageKeyboardType.INFO_BY_PERIOD,
+            MessageKeyboardType.INFO_BY_YEAR,
+            MessageKeyboardType.INFO_BY_MONTH,
+            MessageKeyboardType.INFO_BY_DAY
         ),
         message
     );

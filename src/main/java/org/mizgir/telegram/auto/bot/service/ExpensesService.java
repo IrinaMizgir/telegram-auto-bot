@@ -10,7 +10,7 @@ import org.mizgir.telegram.auto.bot.entity.ExpensesEntity;
 import org.mizgir.telegram.auto.bot.entity.ExpensesEntity.ExpensesStatus;
 import org.mizgir.telegram.auto.bot.entity.UserActionStateEntity.ActionType;
 import org.mizgir.telegram.auto.bot.factory.DataResultFactory;
-import org.mizgir.telegram.auto.bot.model.DataResult;
+import org.mizgir.telegram.auto.bot.model.CreateDataResult;
 import org.mizgir.telegram.auto.bot.model.EnterResult;
 import org.mizgir.telegram.auto.bot.repository.ExpensesRepository;
 import org.mizgir.telegram.auto.bot.util.BigDecimalUtils;
@@ -44,7 +44,7 @@ public class ExpensesService {
    * @return true - если начат новый процесс расходов.
    */
   @Transactional
-  public DataResult create(Long telegramUserId) {
+  public CreateDataResult create(Long telegramUserId) {
     Optional<AutoEntity> autoEntity = autoService.findByUserIdAndFinished(telegramUserId);
     if (autoEntity.isEmpty()) {
       return dataResultFactory.createInvalid();
@@ -157,7 +157,7 @@ public class ExpensesService {
         expensesEntity.setCost(BigDecimalUtils.valueOf(doubleCost));
         yield EnterExpensesInformationResultType.SUCCESS;
       }
-      default -> throw new IllegalStateException("Incorrect auto registration status");
+      default -> throw new IllegalStateException("Incorrect expenses status");
     };
   }
 
