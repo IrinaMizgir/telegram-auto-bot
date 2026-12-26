@@ -19,7 +19,7 @@ public record RefuelSummary(Long costByKm, BigDecimal costSum) {
    * @return Средний расход.
    */
   public BigDecimal calculateAverageRefuelCost() {
-    if (costByKm == null || costSum == null) {
+    if (costByKm == null || costSum == null || costByKm == 0) {
       return BigDecimal.ZERO;
     }
     return costSum.divide(BigDecimal.valueOf(costByKm), 2, RoundingMode.HALF_UP);

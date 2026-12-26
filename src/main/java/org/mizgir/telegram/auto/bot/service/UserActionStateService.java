@@ -20,6 +20,12 @@ public class UserActionStateService {
 
   private final UserActionStateRepository userActionStateRepository;
 
+  /**
+   * Изменение типа активного действия пользователя.
+   *
+   * @param telegramUserId Идентификатор телеграм пользователя.
+   * @param actionType Тип активного действия.
+   */
   public void changeActionTypeById(long telegramUserId, ActionType actionType) {
     userActionStateRepository.updateActionType(telegramUserId, actionType);
   }
@@ -44,11 +50,19 @@ public class UserActionStateService {
    * @param userEntity Пользователь.
    */
   public void upsert(Long telegramUserId, UserEntity userEntity, ActionType actionType) {
-    var userActionStateEntity = new UserActionStateEntity();
-    userActionStateEntity.setId(telegramUserId);
-    userActionStateEntity.setUser(userEntity);
+    UserActionStateEntity userActionStateEntity = userActionStateRepository.findById(telegramUserId)
+        .orElseGet(() -> {
+              var newUserActionStateEntity = new UserActionStateEntity();
+              newUserActionStateEntity.setId(telegramUserId);
+              newUserActionStateEntity.setUser(userEntity);
+
+              return newUserActionStateEntity;
+            }
+        );
     userActionStateEntity.setType(actionType);
     userActionStateRepository.save(userActionStateEntity);
+
+
   }
 
 

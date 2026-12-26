@@ -45,12 +45,13 @@ public class AutoService {
   @Transactional
   public void create(Long telegramUserId, String userName) {
     UserEntity userEntity = userService.upsert(telegramUserId, userName);
-    AutoEntity autoEntity = autoRepository.findByUserId(telegramUserId).orElseGet(() -> {
-      var newAutoEntity = new AutoEntity();
-      newAutoEntity.setUser(userEntity);
+    AutoEntity autoEntity = autoRepository.findByUserId(telegramUserId)
+        .orElseGet(() -> {
+          var newAutoEntity = new AutoEntity();
+          newAutoEntity.setUser(userEntity);
 
-      return newAutoEntity;
-    });
+          return newAutoEntity;
+        });
     autoEntity.setStatus(RegistrationStatus.ENTER_NAME);
     autoRepository.save(autoEntity);
     userActionStateService.upsert(telegramUserId, userEntity, ActionType.REGISTER_AUTO);

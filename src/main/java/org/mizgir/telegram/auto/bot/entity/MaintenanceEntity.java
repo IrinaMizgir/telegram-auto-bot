@@ -17,6 +17,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import lombok.Data;
+import org.hibernate.annotations.JdbcType;
+import org.hibernate.dialect.type.PostgreSQLEnumJdbcType;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -88,6 +90,7 @@ public class MaintenanceEntity {
   /**
    * Статус СО.
    */
+  @JdbcType(PostgreSQLEnumJdbcType.class)
   @Enumerated(EnumType.STRING)
   @Column(name = "STATUS")
   private MaintenanceStatus status = MaintenanceStatus.ENTER_RUN;
@@ -96,6 +99,7 @@ public class MaintenanceEntity {
    * Статусы СО.
    */
   public enum MaintenanceStatus {
+
     /**
      * Ввод пробега автомобиля.
      */

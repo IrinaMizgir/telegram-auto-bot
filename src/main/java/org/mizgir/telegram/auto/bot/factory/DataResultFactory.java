@@ -1,8 +1,8 @@
 package org.mizgir.telegram.auto.bot.factory;
 
 import java.util.Collections;
-import org.mizgir.telegram.auto.bot.model.DataResult;
-import org.mizgir.telegram.auto.bot.model.KeyboardData.KeyboardType;
+import org.mizgir.telegram.auto.bot.model.CreateDataResult;
+import org.mizgir.telegram.auto.bot.model.MessageKeyboardData.MessageKeyboardType;
 import org.springframework.stereotype.Component;
 
 /**
@@ -19,9 +19,9 @@ public class DataResultFactory {
    *
    * @return Данные.
    */
-  public DataResult createInvalid() {
-    return new DataResult(
-        Collections.singleton(KeyboardType.REGISTER),
+  public CreateDataResult createInvalid() {
+    return new CreateDataResult(
+        Collections.singleton(MessageKeyboardType.REGISTER),
         """
             \uD83D\uDE97 Автомобиль не найден
             Похоже, вы ещё не добавили свой автомобиль в гараж.
@@ -35,7 +35,7 @@ public class DataResultFactory {
    * @param message Сообщение.
    * @return Данные.
    */
-  public DataResult createValid(String message) {
-    return new DataResult(Collections.emptySet(), message);
+  public CreateDataResult createValid(String message) {
+    return new CreateDataResult(Collections.emptySet(), message);
   }
 }

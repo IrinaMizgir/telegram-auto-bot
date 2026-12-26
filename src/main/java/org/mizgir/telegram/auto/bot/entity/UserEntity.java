@@ -52,8 +52,15 @@ public class UserEntity {
   private String userName;
 
   /**
+   * Идентификатор чата.
+   */
+  @Column(name = "CHAT_ID")
+  private Long chatId;
+
+  /**
    * Сущность связанного автомобиля.
    */
   @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
   private AutoEntity auto;
+
 }

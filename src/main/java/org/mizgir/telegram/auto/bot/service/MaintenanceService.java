@@ -2,6 +2,7 @@ package org.mizgir.telegram.auto.bot.service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -11,8 +12,10 @@ import org.mizgir.telegram.auto.bot.entity.MaintenanceEntity;
 import org.mizgir.telegram.auto.bot.entity.MaintenanceEntity.MaintenanceStatus;
 import org.mizgir.telegram.auto.bot.entity.UserActionStateEntity.ActionType;
 import org.mizgir.telegram.auto.bot.factory.DataResultFactory;
-import org.mizgir.telegram.auto.bot.model.DataResult;
+import org.mizgir.telegram.auto.bot.model.CreateDataResult;
 import org.mizgir.telegram.auto.bot.model.EnterResult;
+import org.mizgir.telegram.auto.bot.model.KeyboardData;
+import org.mizgir.telegram.auto.bot.model.MessageKeyboardData.MessageKeyboardType;
 import org.mizgir.telegram.auto.bot.repository.MaintenanceRepository;
 import org.mizgir.telegram.auto.bot.util.BigDecimalUtils;
 import org.mizgir.telegram.auto.bot.util.NumberOps;
@@ -45,7 +48,7 @@ public class MaintenanceService {
    * @return true - если начат новый процесс СО.
    */
   @Transactional
-  public DataResult create(Long telegramUserId) {
+  public CreateDataResult create(Long telegramUserId) {
     Optional<AutoEntity> autoEntity = autoService.findByUserIdAndFinished(telegramUserId);
     if (autoEntity.isEmpty()) {
       return dataResultFactory.createInvalid();
@@ -138,7 +141,12 @@ public class MaintenanceService {
               .append(" BYN.");
         }
 
-        return new EnterResult(true, resultType.message + maintenanceInfoStringBuilder);
+        return new EnterResult(
+            true,
+            resultType.message + maintenanceInfoStringBuilder,
+            Collections.singleton(MessageKeyboardType.M_NOTIFICATION),
+            new KeyboardData(maintenanceEntity.getId())
+        );
       }
     }
     return new EnterResult(resultType.success, resultType.message);
@@ -162,7 +170,7 @@ public class MaintenanceService {
         }
         maintenanceEntity.setDistance(run - autoEntity.getRun());
         maintenanceEntity.setRun(run);
-        autoEntity.setRun(run);
+
         yield EnterMaintenanceInformationResultType.SUCCESS_ENTER_RUN;
 
       }
@@ -183,10 +191,11 @@ public class MaintenanceService {
         }
 
         maintenanceEntity.setCost(BigDecimalUtils.valueOf(doubleCost));
+        autoEntity.setRun(maintenanceEntity.getRun());
         yield EnterMaintenanceInformationResultType.SUCCESS;
 
       }
-      default -> throw new IllegalStateException("Incorrect auto registration status");
+      default -> throw new IllegalStateException("Incorrect maintenance status");
     };
   }
 
@@ -218,6 +227,16 @@ public class MaintenanceService {
       return BigDecimal.ZERO;
     }
     return bigDecimal;
+  }
+
+  /**
+   * Получение "СО" по идентификатору.
+   *
+   * @param id Идентификатор СО.
+   * @return Найденное "СО" по идентификатору.
+   */
+  public MaintenanceEntity getById(Integer id) {
+    return maintenanceRepository.findById(id).orElseThrow();
   }
 
   /**
@@ -286,6 +305,7 @@ public class MaintenanceService {
         Например: 55.00 или 120.50.
         
         \uD83D\uDC47 Попробуем ещё раз?"""),
+
     /**
      * Некорректная стоимость СО (не число).
      */
@@ -297,6 +317,7 @@ public class MaintenanceService {
         Например: 55.00 или 120.50.
         
         \uD83D\uDC47 Попробуем ещё раз?"""),
+
     /**
      * Некорректная стоимость СО (число равно 0 или негативное).
      */
@@ -308,6 +329,7 @@ public class MaintenanceService {
         Например: 55.00 или 120.50.
         
         \uD83D\uDC47 Попробуем ещё раз?""");
+
     /**
      * Признак успешности.
      */

@@ -17,6 +17,9 @@ import java.time.LocalDate;
 import java.time.Year;
 import java.util.List;
 import lombok.Data;
+import org.hibernate.annotations.JdbcType;
+import org.hibernate.dialect.type.PostgreSQLEnumJdbcType;
+import org.mizgir.telegram.auto.bot.listener.AutoEntityJpaListener;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -27,11 +30,10 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
  * @author Ирина Мизгир
  * @date 07.10.2026 21:45
  */
-
 @Data
 @Entity
 @Table(name = "AUTOS")
-@EntityListeners(AuditingEntityListener.class)
+@EntityListeners({AuditingEntityListener.class, AutoEntityJpaListener.class})
 public class AutoEntity {
 
   /**
@@ -64,7 +66,7 @@ public class AutoEntity {
   /**
    * Год выпуска автомобиля.
    */
-  @Column(name = "\"YEAR\"")
+  @Column(name = "YEAR")
   private Year year;
 
   /**
@@ -76,6 +78,7 @@ public class AutoEntity {
   /**
    * Статус регистрации.
    */
+  @JdbcType(PostgreSQLEnumJdbcType.class)
   @Enumerated(EnumType.STRING)
   @Column(name = "STATUS")
   private RegistrationStatus status = RegistrationStatus.ENTER_NAME;

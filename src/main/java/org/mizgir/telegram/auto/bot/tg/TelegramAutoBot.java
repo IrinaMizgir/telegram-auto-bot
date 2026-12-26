@@ -2,21 +2,28 @@ package org.mizgir.telegram.auto.bot.tg;
 
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.mizgir.telegram.auto.bot.configuration.property.TelegramBotConfigProperties;
+import org.mizgir.telegram.auto.bot.entity.AutoEntity;
 import org.mizgir.telegram.auto.bot.entity.UserActionStateEntity.ActionType;
-import org.mizgir.telegram.auto.bot.model.DataResult;
+import org.mizgir.telegram.auto.bot.model.CreateDataResult;
 import org.mizgir.telegram.auto.bot.model.EnterResult;
 import org.mizgir.telegram.auto.bot.model.KeyboardData;
-import org.mizgir.telegram.auto.bot.model.KeyboardData.KeyboardType;
+import org.mizgir.telegram.auto.bot.model.MessageKeyboardData;
+import org.mizgir.telegram.auto.bot.model.MessageKeyboardData.MessageKeyboardType;
+import org.mizgir.telegram.auto.bot.model.TelegramSimpleMessage;
 import org.mizgir.telegram.auto.bot.service.AutoService;
 import org.mizgir.telegram.auto.bot.service.ExpensesService;
 import org.mizgir.telegram.auto.bot.service.InfoService;
+import org.mizgir.telegram.auto.bot.service.MaintenanceNotificationService;
 import org.mizgir.telegram.auto.bot.service.MaintenanceService;
 import org.mizgir.telegram.auto.bot.service.RefuelService;
 import org.mizgir.telegram.auto.bot.service.UserActionStateService;
@@ -63,6 +70,8 @@ public class TelegramAutoBot extends DefaultLongPollingUpdateConsumer implements
 
   private final InfoService infoService;
 
+  private final MaintenanceNotificationService maintenanceNotificationService;
+
   @Override
   public void consume(Update update) {
     log.info("onUpdateReceived");
@@ -82,6 +91,7 @@ public class TelegramAutoBot extends DefaultLongPollingUpdateConsumer implements
 
   /**
    * Обработка команд.
+   *
    * @param update Обновление от телеграм бота.
    * @param text Сообщения.
    */
@@ -98,6 +108,7 @@ public class TelegramAutoBot extends DefaultLongPollingUpdateConsumer implements
 
   /**
    * Обработчик ввода данных.
+   *
    * @param update Обновление от телеграм бота.
    * @param text Сообщения.
    */
@@ -113,31 +124,37 @@ public class TelegramAutoBot extends DefaultLongPollingUpdateConsumer implements
       case ENTER_INFO_BY_YEAR -> onEnterInfoByYearAutoMassage(id, text, update);
       case ENTER_INFO_BY_MONTH -> onEnterInfoByMonthAutoMassage(id, text, update);
       case ENTER_INFO_BY_DAY -> onEnterInfoByDayAutoMassage(id, text, update);
+      case ENTER_MAINTENANCE_NOTIFICATION -> onEnterMaintenanceNotificationMassage(id, text, update);
       case DEFAULT -> throw new IllegalStateException("Illegal action type");
     }
   }
 
+
   /**
    * Обработчик для нажатия кнопок.
+   *
    * @param update Обновление от телеграм бота.
    */
   private void onCallback(Update update) {
     CallbackQuery callbackQuery = update.getCallbackQuery();
     String data = callbackQuery.getData();
     if (StringUtils.isNotEmpty(data)) {
-      KeyboardData keyboardData = objectMapper.readValue(data, KeyboardData.class);
-      if (keyboardData != null) {
+      MessageKeyboardData messageKeyboardData = objectMapper.readValue(data, MessageKeyboardData.class);
+      if (messageKeyboardData != null) {
         Long userId = callbackQuery.getFrom().getId();
-        switch (keyboardData.keyboardType()) {
+        switch (messageKeyboardData.type()) {
           case REGISTER -> onRegister(userId, callbackQuery);
           case INFO_BY_PERIOD -> onInfoByPeriod(userId, callbackQuery);
           case INFO_BY_YEAR -> onInfoByYear(userId, callbackQuery);
           case INFO_BY_MONTH -> onInfoByMonth(userId, callbackQuery);
           case INFO_BY_DAY -> onInfoByDay(userId, callbackQuery);
+          case M_NOTIFICATION -> onMaintenanceNotification(update, userId, messageKeyboardData.data());
         }
+        //TODO обработка callbackQuery (что бы не светилась как Ёлка).
       }
     }
   }
+
 
   /**
    * Обработка кнопки регистрации.
@@ -172,7 +189,7 @@ public class TelegramAutoBot extends DefaultLongPollingUpdateConsumer implements
     SendMessage sendMessage = SendMessage.builder()
         .chatId(callbackQuery.getMessage().getChatId())
         .text("""
-            \uD83D\uDCC5 С какого дня показать статистику?
+            \uD83D\uDCC5С какого дня показать статистику?
             
             Введите дату начала периода в формате ДД.ММ.ГГГГ.
             Например: 01.10.2026.
@@ -245,6 +262,20 @@ public class TelegramAutoBot extends DefaultLongPollingUpdateConsumer implements
     sendTelegramMessage(sendMessage);
   }
 
+  /**
+   * Обработка кнопки уведомления СО.
+   *
+   * @param userId Идентификатор пользователя.
+   * @param data Данные с кнопки.
+   */
+  private void onMaintenanceNotification(Update update, Long userId, @Nullable KeyboardData data) {
+    if (data != null) {
+      sendDataResultMessage(
+          update.getCallbackQuery().getMessage().getChatId(),
+          maintenanceNotificationService.create(userId, data.id()));
+    }
+
+  }
 
   /**
    * Обработчик для внесенных данных регистрации.
@@ -335,6 +366,17 @@ public class TelegramAutoBot extends DefaultLongPollingUpdateConsumer implements
   }
 
   /**
+   * Обработчик уведомлений СО.
+   *
+   * @param id Идентификатор пользователя.
+   * @param text Сообщение пользователя.
+   * @param update Обновление от телеграм бота.
+   */
+  private void onEnterMaintenanceNotificationMassage(Long id, String text, Update update) {
+    sendEnterResultMessage(update, maintenanceNotificationService.enterMaintenanceNotificationData(id, text));
+  }
+
+  /**
    * Отправит сообщение с результатом ввода данных.
    *
    * @param update Обновление от телеграм бота.
@@ -344,7 +386,7 @@ public class TelegramAutoBot extends DefaultLongPollingUpdateConsumer implements
     SendMessage sendMessage = SendMessage.builder()
         .chatId(update.getMessage().getChatId())
         .text(result.message())
-        .replyMarkup(createKeyBoard(result.types()))
+        .replyMarkup(createKeyBoard(result))
         .build();
     sendTelegramMessage(sendMessage);
   }
@@ -355,7 +397,44 @@ public class TelegramAutoBot extends DefaultLongPollingUpdateConsumer implements
    * @param update Обновление от телеграм бота.
    */
   private void onStart(Update update) {
-    SendMessage sendMessage = SendMessage.builder()
+    SendMessage sendMessage = autoService.findByUserIdAndFinished(getUserId(update))
+        .map(autoEntity -> createRegistredAutoSendMessage(autoEntity, update))
+        .orElseGet(() -> createNotRegistredAutoSendMessage(update));
+
+    sendTelegramMessage(sendMessage);
+  }
+
+  private SendMessage createRegistredAutoSendMessage(AutoEntity autoEntity, Update update) {
+    return SendMessage.builder()
+        .chatId(update.getMessage().getChatId())
+        .text("""
+            Привет!👋
+            Ваш цифровой паспорт автомобиля уже создан:
+            
+            🚗 %s, %d
+            Пробег: %d км
+            
+            Что я умею:
+            📂 Хранить данные авто.
+            📅 Напоминать об окончании срока страховки и техосмотра.
+            🛠 Вести электронную сервисную книжку (историю ТО и замен).
+            💰 Считать расходы на бензин и ремонт.
+            
+            Чтобы открыть профиль и продолжить, нажмите команды ниже:
+            
+            %s
+            """
+            .formatted(
+                autoEntity.getName(),
+                autoEntity.getYear().getValue(),
+                autoEntity.getRun(),
+                Command.getCommandsAsString()
+            ))
+        .build();
+  }
+
+  private SendMessage createNotRegistredAutoSendMessage(Update update) {
+    return SendMessage.builder()
         .chatId(update.getMessage().getChatId())
         .text("""
             Привет! Я – ваш цифровой паспорт автомобиля. Помогу держать всю важную информацию о машине в одном месте и вовремя напомню о главном. Что я умею:
@@ -366,21 +445,18 @@ public class TelegramAutoBot extends DefaultLongPollingUpdateConsumer implements
             Чтобы начать работу и создать профиль автомобиля, нажмите кнопку ниже:""")
         .replyMarkup(createRegisterKeyBoard())
         .build();
-
-    sendTelegramMessage(sendMessage);
-
   }
 
   private InlineKeyboardMarkup createRegisterKeyBoard() {
     return InlineKeyboardMarkup.builder()
-        .keyboardRow(new InlineKeyboardRow(createKeyboardButton(KeyboardType.REGISTER)))
+        .keyboardRow(new InlineKeyboardRow(createKeyboardButton(MessageKeyboardType.REGISTER)))
         .build();
   }
 
-  private InlineKeyboardButton createKeyboardButton(KeyboardType keyboardType) {
+  private InlineKeyboardButton createKeyboardButton(MessageKeyboardType messageKeyboardType) {
     return InlineKeyboardButton.builder()
-        .text(keyboardType.getMessage())
-        .callbackData(createRegisterCallbackData(keyboardType))
+        .text(messageKeyboardType.getMessage())
+        .callbackData(createRegisterCallbackData(messageKeyboardType))
         .build();
   }
 
@@ -389,12 +465,46 @@ public class TelegramAutoBot extends DefaultLongPollingUpdateConsumer implements
    *
    * @return Данные с клавиатуры бота.
    */
-  private String createRegisterCallbackData(KeyboardType keyboardType) {
-    return objectMapper.writeValueAsString(new KeyboardData(keyboardType, null));
+  private String createRegisterCallbackData(MessageKeyboardType messageKeyboardType) {
+    return objectMapper.writeValueAsString(new MessageKeyboardData(messageKeyboardType, null));
   }
 
-  private InlineKeyboardMarkup createKeyBoard(Set<KeyboardType> keyboardTypes) {
-    List<InlineKeyboardButton> buttons = keyboardTypes.stream()
+  /**
+   * Создание данных клавиатуры бота (для кнопки СО).
+   *
+   * @return Данные с клавиатуры бота.
+   */
+  private String createRegisterCallbackData(
+      MessageKeyboardType messageKeyboardType,
+      KeyboardData keyboardData
+  ) {
+    return objectMapper.writeValueAsString(new MessageKeyboardData(messageKeyboardType, keyboardData));
+  }
+
+  private InlineKeyboardMarkup createKeyBoard(EnterResult enterResult) {
+    List<InlineKeyboardButton> buttons = enterResult.types()
+        .stream()
+        .map(messageKeyboardType -> createKeyboardButton(
+            messageKeyboardType,
+            enterResult.keyboardData()
+        ))
+        .toList();
+
+    return InlineKeyboardMarkup.builder()
+        .keyboardRow(new InlineKeyboardRow(buttons))
+        .build();
+  }
+
+  private InlineKeyboardButton createKeyboardButton(MessageKeyboardType messageKeyboardType,
+      KeyboardData keyboardData) {
+    return InlineKeyboardButton.builder()
+        .text(messageKeyboardType.getMessage())
+        .callbackData(createRegisterCallbackData(messageKeyboardType, keyboardData))
+        .build();
+  }
+
+  private InlineKeyboardMarkup createKeyBoard(Set<MessageKeyboardType> messageKeyboardTypes) {
+    List<InlineKeyboardButton> buttons = messageKeyboardTypes.stream()
         .map(this::createKeyboardButton)
         .toList();
 
@@ -418,11 +528,12 @@ public class TelegramAutoBot extends DefaultLongPollingUpdateConsumer implements
    * @param update Обновление от телеграм бота.
    */
   private void onRefuel(Update update) {
-    sendDataResultMessage(update, refuelService.create(getUserId(update)));
+    sendDataResultMessage(update.getMessage().getChatId(), refuelService.create(getUserId(update)));
   }
 
   /**
    * Получает идентификатор пользователя.
+   *
    * @param update Обновление от телеграм бота.
    * @return Идентификатор пользователя
    */
@@ -436,7 +547,7 @@ public class TelegramAutoBot extends DefaultLongPollingUpdateConsumer implements
    * @param update Обновление от телеграм бота.
    */
   private void onMaintenance(Update update) {
-    sendDataResultMessage(update, maintenanceService.create(getUserId(update)));
+    sendDataResultMessage(update.getMessage().getChatId(), maintenanceService.create(getUserId(update)));
   }
 
   /**
@@ -445,20 +556,33 @@ public class TelegramAutoBot extends DefaultLongPollingUpdateConsumer implements
    * @param update Обновление от телеграм бота.
    */
   private void onCosts(Update update) {
-    sendDataResultMessage(update, expensesService.create(getUserId(update)));
+    sendDataResultMessage(update.getMessage().getChatId(), expensesService.create(getUserId(update)));
   }
 
   /**
    * Отправит сообщение по данным.
    *
-   * @param update Обновление от телеграм бота.
-   * @param dataResult объект результата данных.
+   * @param chatId идентификатор чата.
+   * @param createDataResult объект результата данных.
    */
-  private void sendDataResultMessage(Update update, DataResult dataResult) {
+  private void sendDataResultMessage(Long chatId, CreateDataResult createDataResult) {
     SendMessage sendMessage = SendMessage.builder()
-        .chatId(update.getMessage().getChatId())
-        .text(dataResult.message())
-        .replyMarkup(createKeyBoard(dataResult.types()))
+        .chatId(chatId)
+        .text(createDataResult.message())
+        .replyMarkup(createKeyBoard(createDataResult.types()))
+        .build();
+    sendTelegramMessage(sendMessage);
+  }
+
+  /**
+   * Отправит простое текстовое сообщение.
+   *
+   * @param message Сообщение.
+   */
+  public void sendSimpleMessage(TelegramSimpleMessage message) {
+    SendMessage sendMessage = SendMessage.builder()
+        .chatId(message.chatId())
+        .text(message.message())
         .build();
     sendTelegramMessage(sendMessage);
   }
@@ -469,7 +593,7 @@ public class TelegramAutoBot extends DefaultLongPollingUpdateConsumer implements
    * @param update Обновление от телеграм бота.
    */
   private void onInfo(Update update) {
-    sendDataResultMessage(update, infoService.getDataResult(getUserId(update)));
+    sendDataResultMessage(update.getMessage().getChatId(), infoService.getDataResult(getUserId(update)));
   }
 
 
@@ -542,6 +666,18 @@ public class TelegramAutoBot extends DefaultLongPollingUpdateConsumer implements
           .filter(command -> command.name().equalsIgnoreCase(commandName))
           .findFirst()
           .orElseThrow(() -> new UnknownCommandException("Неизвестная команда: " + commandName));
+    }
+
+    /**
+     * Получение команд как строки.
+     *
+     * @return Строку.
+     */
+    private static String getCommandsAsString() {
+      return Stream.of(values())
+          .filter(command -> ObjectUtils.notEqual(command, Command.START))
+          .map(command -> COMMAND_PREFIX + command.name().toLowerCase())
+          .collect(Collectors.joining("\n"));
     }
 
   }

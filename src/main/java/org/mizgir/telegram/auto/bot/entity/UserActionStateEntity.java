@@ -13,6 +13,8 @@ import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import lombok.Data;
+import org.hibernate.annotations.JdbcType;
+import org.hibernate.dialect.type.PostgreSQLEnumJdbcType;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -52,6 +54,7 @@ public class UserActionStateEntity {
   /**
    * Статус регистрации.
    */
+  @JdbcType(PostgreSQLEnumJdbcType.class)
   @Enumerated(EnumType.STRING)
   @Column(name = "TYPE")
   private ActionType type = ActionType.DEFAULT;
@@ -111,7 +114,12 @@ public class UserActionStateEntity {
     /**
      * Ввод данных о дне.
      */
-    ENTER_INFO_BY_DAY
+    ENTER_INFO_BY_DAY,
+
+    /**
+     * Ввод уведомления Со.
+     */
+    ENTER_MAINTENANCE_NOTIFICATION
   }
 
 }
